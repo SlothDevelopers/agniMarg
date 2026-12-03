@@ -10,7 +10,7 @@ pytest.importorskip("rasterio")
 pytest.importorskip("geopandas")
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-from ml.features_weather import HISTORY, daily_from_hourly, history_features, hourly_rain_mm  # noqa: E402
+from ml.features_weather import HISTORY, SAME_DAY, daily_from_hourly, history_features, hourly_rain_mm, load_daily  # noqa: E402
 
 
 def _daily(n_days=120, seed=0):
@@ -91,3 +91,43 @@ def test_incomplete_days_are_rejected():
     a = np.zeros((23, 1, 1))
     with pytest.raises(ValueError):
         daily_from_hourly(np.repeat(np.datetime64("2024-04-30"), 23), a, a, a, a, a)
+
+
+# ---- a month delivered as a zip of files split by variable must read the same as one file ----
+
+def _hourly_month(hours=96, seed=3):
+    import pandas as pd
+    import xarray as xr
+    rng = np.random.default_rng(seed)
+    t = pd.date_range("2026-09-01", periods=hours, freq="h")
+    shp = (hours, 2, 3)
+    hour = t.hour.to_numpy()[:, None, None]
+    tp = np.cumsum(rng.gamma(0.3, 0.0005, shp), axis=0)          # running total, reset each UTC day
+    day_start = np.repeat(tp[::24], 24, axis=0)[:hours]
+    tp = np.where(hour == 0, tp, tp - day_start + rng.gamma(0.3, 0.0005, shp))
+    v = lambda m, s: (("valid_time", "latitude", "longitude"), rng.normal(m, s, shp))
+    return xr.Dataset(
+        {"t2m": v(295, 4), "d2m": v(285, 3), "u10": v(0, 3), "v10": v(0, 3), "swvl1": v(0.3, 0.05),
+         "tp": (("valid_time", "latitude", "longitude"), np.abs(tp))},
+        coords={"valid_time": t, "latitude": [30.1, 30.0], "longitude": [78.0, 78.1, 78.2],
+                "number": 0, "expver": "0001"})
+
+
+def test_zip_of_split_files_reads_the_same_as_one_file(tmp_path):
+    import zipfile
+    ds = _hourly_month()
+    single = tmp_path / "era5land_single.nc"
+    ds.to_netcdf(single)
+    a, b = tmp_path / "data_0.nc", tmp_path / "data_1.nc"
+    ds[["swvl1"]].to_netcdf(a)
+    ds[["u10", "v10", "t2m", "d2m", "tp"]].to_netcdf(b)
+    zipped = tmp_path / "era5land_zipped.nc"
+    with zipfile.ZipFile(zipped, "w") as z:
+        z.write(a, "data_0.nc")
+        z.write(b, "data_1.nc")
+    d1, f1, lat1, lon1 = load_daily([str(single)], 330)
+    d2, f2, lat2, lon2 = load_daily([str(zipped)], 330)
+    assert len(d1) >= 3 and np.array_equal(d1, d2)
+    assert np.array_equal(lat1, lat2) and np.array_equal(lon1, lon2)
+    for k in SAME_DAY:
+        assert np.array_equal(f1[k], f2[k]), k

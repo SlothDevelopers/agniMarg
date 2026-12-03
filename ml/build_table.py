@@ -68,6 +68,12 @@ def keep_mask(cell_id: np.ndarray, day_number: np.ndarray, is_fire: np.ndarray, 
     return is_fire | (u < rate)
 
 
+def last_usable_date(weather_last: pd.Timestamp, label_end: pd.Timestamp) -> pd.Timestamp:
+    """The table stops where either the weather or the fire labels stop. After the label end a
+    "no fire" row would only mean "no fire data", so such rows are never built."""
+    return min(pd.Timestamp(weather_last), pd.Timestamp(label_end))
+
+
 def recent_and_so_far(F: np.ndarray, nrow: int, ncol: int, radius: int, recent_days: int, season_start: int):
     """F: (days, cells) 0/1 fire array in date order. Returns two (days, cells) arrays where the
     value for day d uses only days before d:
@@ -107,17 +113,17 @@ def build(cfg: dict, out_dir: str | None = None) -> pd.DataFrame:
 
     wdir = os.path.join(out_dir, "weather_daily")
     weather = pd.concat([pd.read_parquet(p) for p in sorted(glob.glob(os.path.join(wdir, "*.parquet")))], ignore_index=True)
-    w_last = weather["date"].max()
+    last = last_usable_date(weather["date"].max(), lab["label_end_date"])
 
     fires = pd.read_parquet(os.path.join(base, "fire_cell_days.parquet"))
     fires = fires[fires["fire"]][["cell_id", "date"]]
     start = pd.Timestamp(lab["label_start_date"])
-    fires = fires[(fires["date"] >= start) & (fires["date"] <= w_last)]
+    fires = fires[(fires["date"] >= start) & (fires["date"] <= last)]
     fires["season"] = season_of(fires["date"], tb["season_end_month"])
     per_season = fires.groupby(["cell_id", "season"]).size().rename("n").reset_index()
 
     months = set(tb["season_months"])
-    all_days = pd.date_range(start, w_last, freq="D")
+    all_days = pd.date_range(start, last, freq="D")
     season_days = all_days[all_days.month.isin(months)]
     seasons = np.unique(season_of(season_days, tb["season_end_month"]))
     first_season = int(season_of(pd.DatetimeIndex([start]), tb["season_end_month"])[0])

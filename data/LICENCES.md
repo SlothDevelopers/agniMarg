@@ -85,3 +85,11 @@ Template:
 - Checked on (date): 2026-11-09 (summary in docs/PROBLEM_STATEMENT.md, section 4)
 - Required citation: **TO CONFIRM**
 - Restrictions: decision support only; evacuation outputs must carry a disclaimer.
+
+## ERA5-Land hourly (ECMWF, Copernicus Climate Change Service)
+- Licence: Licence to use Copernicus Products (accepted by Ayush on the CDS website before download). Believed to be CC-BY 4.0 compatible: **TO CONFIRM** on the licence page.
+- Licence page URL: **TO CONFIRM** (linked from the "Licence" tab of https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land)
+- Checked on (date): not yet read in full
+- Required attribution text (exact): **TO CONFIRM** (the licence requires crediting Copernicus and ECMWF; exact wording to be copied from the licence page)
+- Required citation: **TO CONFIRM** (the dataset page gives a citation and DOI; to be copied from there)
+- Restrictions / notes: about 9 km grid; published about 5 days behind real time. Files downloaded 2026-11-16 to 2026-11-21; November 2026 covers days 1-14 only.

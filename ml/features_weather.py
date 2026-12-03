@@ -17,9 +17,12 @@ Usage:  python -m ml.features_weather config/uttarakhand.yaml
 """
 from __future__ import annotations
 
+import contextlib
 import glob
 import os
 import sys
+import tempfile
+import zipfile
 
 import numpy as np
 import pandas as pd
@@ -90,6 +93,33 @@ def history_features(daily: dict) -> dict:
     }
 
 
+@contextlib.contextmanager
+def open_month(path: str):
+    """Open one monthly ERA5-Land file as a single dataset.
+
+    Usually the file is one netCDF. Sometimes the server sends a zip of several netCDF files
+    instead, split by variable (September 2026 came as soil moisture in one file and the rest in
+    another). The parts are read into memory, joined, and their temporary copies deleted; the
+    downloaded file itself is never changed.
+    """
+    if not zipfile.is_zipfile(path):
+        with xr.open_dataset(path) as ds:
+            yield ds
+        return
+    parts = []
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(path) as z:
+        names = [n for n in z.namelist() if n.endswith(".nc")]
+        if not names:
+            raise ValueError(f"{path}: zip holds no netCDF files")
+        for i, n in enumerate(names):
+            part = os.path.join(tmp, f"part_{i}.nc")       # own name, so nothing is written outside tmp
+            with z.open(n) as src, open(part, "wb") as dst:
+                dst.write(src.read())
+            with xr.open_dataset(part) as ds:
+                parts.append(ds.drop_vars([c for c in ("number", "expver") if c in ds.coords]).load())
+    yield xr.merge(parts, compat="equals", join="exact")
+
+
 def load_daily(files: list[str], utc_offset_minutes: int):
     """Read monthly hourly files in order and return (dates, daily dict, latitudes, longitudes)."""
     offset = np.timedelta64(utc_offset_minutes, "m")
@@ -97,7 +127,7 @@ def load_daily(files: list[str], utc_offset_minutes: int):
     prev_tp, last_time = None, None
     all_dates, parts, lat, lon = [], {k: [] for k in SAME_DAY}, None, None
     for path in files:
-        with xr.open_dataset(path) as ds:
+        with open_month(path) as ds:
             times = ds["valid_time"].values.astype("datetime64[h]")
             if lat is None:
                 lat, lon = ds["latitude"].values, ds["longitude"].values

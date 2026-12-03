@@ -11,7 +11,7 @@ pytest.importorskip("rasterio")
 pytest.importorskip("geopandas")
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
-from ml.build_table import assign_split, keep_mask, recent_and_so_far, season_of  # noqa: E402
+from ml.build_table import assign_split, keep_mask, last_usable_date, recent_and_so_far, season_of  # noqa: E402
 
 SPLITS = {"train_last_season": 2022, "valid_seasons": [2023], "test_first_season": 2024}
 
@@ -66,3 +66,8 @@ def test_fires_before_the_season_do_not_count_as_so_far():
     F[2, 0] = 1                              # in the lead-in period
     _, so_far = recent_and_so_far(F, 1, 1, radius=0, recent_days=7, season_start=5)
     assert (so_far == 0).all()
+
+
+def test_table_stops_where_weather_or_labels_stop():
+    assert last_usable_date(pd.Timestamp("2026-11-14"), "2026-06-28") == pd.Timestamp("2026-06-28")
+    assert last_usable_date(pd.Timestamp("2026-05-01"), "2026-06-28") == pd.Timestamp("2026-05-01")

@@ -46,6 +46,7 @@ labels:
   # are operating, so the chance of seeing a fire is the same in every year.
   label_sensors: [snpp, noaa20]
   label_start_date: "2018-04-01"
+  label_end_date: "2026-06-28"     # last day both satellites have detections in the FIRMS files in dataset/
   utc_offset_minutes: 330        # India Standard Time; detections are assigned to the local date
   keep_type: 0                   # FIRMS type 0 = presumed vegetation fire
   drop_confidence: [l]           # drop low-confidence detections
