@@ -93,3 +93,10 @@ Template:
 - Required attribution text (exact): **TO CONFIRM** (the licence requires crediting Copernicus and ECMWF; exact wording to be copied from the licence page)
 - Required citation: **TO CONFIRM** (the dataset page gives a citation and DOI; to be copied from there)
 - Restrictions / notes: about 9 km grid; published about 5 days behind real time. Files downloaded 2026-11-16 to 2026-11-21; November 2026 covers days 1-14 only.
+
+## geoBoundaries gbOpen IND ADM2 (commit 9469f09)
+- Licence: Open Data Commons Open Database License 1.0 (ODbL), as stated in the geoBoundaries metadata file; source Pathways Data Pvt. Ltd. / lgdirectory.gov.in, year represented 2021
+- Licence page URL: **TO CONFIRM** (the metadata gives "https//geonode.pathwaysdata.com/layers/geonode", a malformed link)
+- Checked on (date): 2026-12-05 (metadata file only)
+- Citation requested by geoBoundaries: same as the ADM1 entry above (Runfola et al. 2020)
+- Restrictions / notes: ODbL is share-alike: a database derived from it that is shared publicly must be offered under ODbL too [mine, TO CONFIRM against the licence text]. These district lines (2021) and the state outline (2011) do not match exactly; 397 border cells are given the nearest district. Not Survey of India boundaries.
