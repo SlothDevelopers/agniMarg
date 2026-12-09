@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agnimarg · Field reports</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header id="siteHeader"></header>
+<div id="banner" hidden></div>
+<main class="page">
+  <h1>Field reports</h1>
+  <p class="muted">Fires seen on the ground by forest staff, and checks of satellite detections.
+    Reports help spot fires the satellites miss, and can later improve the model.</p>
+
+  <div id="signedOut" class="notice" hidden>Sign in (top right) to see and send field reports.</div>
+
+  <div class="grid2" id="signedIn" hidden>
+    <section class="card" id="formCard">
+      <h2>New report</h2>
+      <p id="cannotReport" class="notice" hidden>Your account can view reports but not send them.</p>
+      <form id="reportForm" novalidate>
+        <div id="detBox" class="notice" hidden></div>
+        <label>Where <span class="hint">click the map, or type the coordinates</span></label>
+        <div id="pickMap" role="region" aria-label="Map for choosing the report location"></div>
+        <div style="display:flex;gap:.5rem;margin-top:.4rem;flex-wrap:wrap">
+          <input name="lat" id="lat" placeholder="latitude" inputmode="decimal" size="10" aria-label="Latitude" required>
+          <input name="lon" id="lon" placeholder="longitude" inputmode="decimal" size="10" aria-label="Longitude" required>
+          <button type="button" class="secondary" id="useGps">Use my location</button>
+        </div>
+        <label for="fire_time">When <span class="hint">local time (IST), within the last 30 days</span></label>
+        <input type="datetime-local" name="fire_time" id="fire_time" required>
+        <label for="size_class">Size</label>
+        <select name="size_class" id="size_class">
+          <option>spot (&lt; 1 ha)</option><option>small (1-10 ha)</option><option>large (&gt; 10 ha)</option><option selected>unknown</option>
+        </select>
+        <label for="note">Note <span class="hint">optional: what you saw, access, people nearby</span></label>
+        <textarea name="note" id="note" rows="3" maxlength="2000" style="width:100%"></textarea>
+        <label for="photo">Photo <span class="hint">optional, JPEG or PNG, up to 5 MB</span></label>
+        <input type="file" name="photo" id="photo" accept="image/jpeg,image/png">
+        <p><button type="submit">Send report</button> <span id="formMsg" class="msg" role="status"></span></p>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Recent reports</h2>
+      <label for="filterDistrict">District</label>
+      <select id="filterDistrict"><option value="">All districts</option></select>
+      <div id="reportList" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+<footer id="siteFooter"></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="common.js"></script>
+<script src="reports.js"></script>
+</body>
+</html>

@@ -32,7 +32,15 @@ def _hash(password: str) -> str:
 DEMO_USERS = {
     "authority1": {"password_hash": _hash("demo-authority-pass"), "role": "authority"},
     "citizen1": {"password_hash": _hash("demo-citizen-pass"), "role": "citizen"},
+    # Website roles (docs/WEBSITE.md, 4.2). Localhost only: replace before hosting.
+    "field1": {"password_hash": _hash("demo-field-pass"), "role": "field_staff"},
+    "official1": {"password_hash": _hash("demo-official-pass"), "role": "official"},
+    "viewer1": {"password_hash": _hash("demo-viewer-pass"), "role": "viewer"},
 }
+
+# What each role may do on the website. The prototype's "authority" counts as an official.
+CAN_REPORT = {"field_staff", "official", "authority"}
+CAN_REVIEW = {"official", "authority"}
 
 
 def verify_credentials(username: str, password: str) -> dict | None:

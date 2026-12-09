@@ -13,6 +13,7 @@ backend/data/audit.db
 # Downloaded and derived data: recorded in data/manifest.csv, never committed
 data/raw/
 data/processed/
+data/web/
 
 # Large geospatial files and model weights
 *.tif

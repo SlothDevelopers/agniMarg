@@ -30,6 +30,7 @@ import graph_data
 import intake
 import sentinel
 import weather as weather_mod
+import web_api
 from ratelimit import RateLimitMiddleware
 
 logger = logging.getLogger("agnimarg")
@@ -219,4 +220,8 @@ def get_audit_log():
     return {"entries": audit.all_entries()}
 
 
+# Website API (docs/WEBSITE.md). The prototype routes above are unchanged.
+app.include_router(web_api.router)
+
+# The new website is served at "/"; the prototype's one-page demo now lives at "/demo/".
 app.mount("/", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "..", "frontend"), html=True), name="frontend")

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agnimarg · About and limits</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header id="siteHeader"></header>
+<div id="banner" hidden></div>
+<main class="page">
+  <h1>About Agnimarg and its limits</h1>
+
+  <section class="card">
+    <h2>What this site is</h2>
+    <p>Agnimarg helps forest department staff and district officials in Uttarakhand see where forest fires
+      have happened, where satellites have seen fires recently, and what staff have found on the ground.
+      A fire-risk forecast and a ranked patrol list will be added once the daily forecast is running.</p>
+    <p><strong>It is decision support for officials, not an instruction to the public.</strong></p>
+  </section>
+
+  <section class="card">
+    <h2>Known limits</h2>
+    <ul>
+      <li>Fire history and detections come from satellites (VIIRS on S-NPP and NOAA-20, via NASA FIRMS).
+        They miss small fires, fires under thick cloud or canopy, and fires that start and end between passes.</li>
+      <li>Detections on cropland and built-up land are left out, so crop-residue burning is not shown.</li>
+      <li>Counts are for 1 km forest cells (tree and shrub cover at least 30%), the same area the risk model covers.</li>
+      <li>Satellite detections on this site are <strong>not live</strong>: they come from the downloaded archive.
+        Live detections need a NASA FIRMS key.</li>
+      <li>The 2017-18 season covers April to June only, because the fire data starts on 1 April 2018.</li>
+      <li>Village and town points come from OpenStreetMap, which is incomplete in rural Uttarakhand.</li>
+      <li>The risk model (not shown yet) ranks risk well above history alone but is a modest forecast:
+        see <code>docs/MODEL.md</code>, section 8.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Maps and boundaries</h2>
+    <p>District lines (2021) and the state outline (2011) come from geoBoundaries and its sources. They are
+      <strong>not Survey of India boundaries and are not authoritative</strong>. They are shown only to
+      organise the data. India's rules on publishing maps must be checked before this site is made public.</p>
+  </section>
+
+  <section class="card">
+    <h2>Data sources</h2>
+    <ul>
+      <li><strong>Fire detections:</strong> NASA FIRMS, VIIRS 375 m (S-NPP and NOAA-20).</li>
+      <li><strong>Weather (for the model):</strong> ERA5-Land, Copernicus Climate Change Service / ECMWF.</li>
+      <li><strong>Land cover:</strong> © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)
+        processed by ESA WorldCover consortium.</li>
+      <li><strong>Elevation (for the model):</strong> Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30
+        © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
+        European Union and ESA; all rights reserved.</li>
+      <li><strong>Population (for the model):</strong> WorldPop 2020, University of Southampton (doi:10.5258/SOTON/WP00684).</li>
+      <li><strong>Roads, villages and the base map:</strong> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+        contributors, available under the Open Database License.</li>
+      <li><strong>Boundaries:</strong> geoBoundaries (Runfola, D. et al. 2020, PLoS ONE 15(4): e0231866); sources
+        DataMeet / Election Commission of India (state, 2011) and Pathways Data / lgdirectory.gov.in (districts, 2021).</li>
+    </ul>
+    <p class="muted">Some credit wording is still being confirmed against the sources' licence pages
+      (listed in <code>data/LICENCES.md</code>) and will be finalised before the site is made public.</p>
+  </section>
+
+  <section class="card">
+    <h2>Demo accounts (this computer only)</h2>
+    <p class="muted">For trying the site locally. These are replaced before the site goes online.</p>
+    <table class="data" style="max-width:520px">
+      <tr><th>Username</th><th>Password</th><th>Can</th></tr>
+      <tr><td>field1</td><td>demo-field-pass</td><td>send reports</td></tr>
+      <tr><td>official1</td><td>demo-official-pass</td><td>send and review reports</td></tr>
+      <tr><td>viewer1</td><td>demo-viewer-pass</td><td>view reports</td></tr>
+    </table>
+  </section>
+
+  <p class="muted">The team's earlier one-page prototype is still available at <a href="demo/">demo/</a>.</p>
+</main>
+<footer id="siteFooter"></footer>
+<script src="common.js"></script>
+<script>AG.init();</script>
+</body>
+</html>

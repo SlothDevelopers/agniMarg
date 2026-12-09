@@ -2,6 +2,8 @@ fastapi
 uvicorn
 networkx
 requests
+pyyaml           # reads the region config (website settings)
+python-multipart # field-report form uploads
 
 # dev/test
 pytest

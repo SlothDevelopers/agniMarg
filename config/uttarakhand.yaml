@@ -103,5 +103,16 @@ model:                        # docs/MODEL.md, section 3
   bootstrap_reps: 200              # resampling whole days, for confidence ranges
   region_test: {a: garhwal, b: kumaon}
 
+web:                          # docs/WEBSITE.md
+  output_dir: data/web/uttarakhand      # map-ready files made by integration/publish_web.py
+  database: data/web/agnimarg.db        # field reports (SQLite)
+  uploads_dir: data/web/uploads         # report photos, saved under random names
+  recent_detection_days: 30             # "latest detections" = this many days up to the label end
+  repeat_fire_min_seasons: 3            # a cell that burned in this many seasons is a repeat-fire cell
+  district_simplify_m: 100              # district outlines simplified to about this many metres
+  village_place_types: [city, town, village]
+  report_max_age_days: 30               # a field report may describe a fire up to 30 days ago
+  photo_max_mb: 5
+
 output_dir: data/processed/uttarakhand
 seed: 20261116
