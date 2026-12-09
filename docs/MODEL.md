@@ -1,6 +1,7 @@
 # MODEL.md: Agnimarg model decisions
 
 Approved by Ayush on 2026-11-16.
+Section 8 (results) added on 2026-12-09.
 [mine] = Claude's inference or estimate, not a measured or sourced fact.
 
 ---
@@ -73,6 +74,8 @@ every run. (Revised 2026-11-17.)
 - 2024 was a severe season in Uttarakhand, so test scores may not reflect a typical year. [mine]
 - A deep-learning model on space-time grids may do better. It will be compared on the same split
   once the tree model works; this needs a graphics card (Google Colab).
+- Probabilities are calibrated on one season (2023, a quiet year), so they run low in busy
+  years; the highest probability the current model gives is 10.7% (section 8).
 
 ## 4. Threat zones for exposure and evacuation
 
@@ -107,4 +110,77 @@ considered only if thresholding fails.
 - Fuel data: ECMWF fuel dataset (key saved, not yet downloaded); FSI raster (email not sent).
 - Threat-zone spread rates.
 - Second region.
-- Map of forest divisions and ranges for patrol lists; districts are the fallback.
+- Map of forest divisions and ranges for patrol lists. District boundaries are downloaded
+  (geoBoundaries 2021) and used meanwhile.
+
+## 8. Results: model v20261205-1959 (trained 5 Dec 2026)
+
+Code: ml/train.py. Model files, full report and reliability chart:
+data/processed/uttarakhand/models/v20261205-1959/ (not in git).
+
+### Setup
+- Seasons: settings chosen on 2018-2021 -> 2022; final fit on 2018-2022 (819,890 rows,
+  60,429 fire rows); calibration on 2023; test on 2024, 2025 and 2026, used once.
+- LightGBM settings chosen: 15 leaves, at least 500 rows per leaf, all features per tree,
+  579 trees, learning rate 0.05, seed 20261116.
+- 33 features (config/uttarakhand.yaml, `model.features`); latitude and longitude only in
+  the comparison model.
+- Ranking scores use each model's raw score; probability scores use calibrated probabilities.
+  95% ranges come from resampling whole days (200 times).
+
+### Test seasons 2024-2026 together
+Fire occurs on about 1 in 770 forest cell-days, so ranking by chance gives PR-AUC about 0.0013.
+
+| Model | PR-AUC (95% range) | Fires in day's top 1% of cells | in top 5% | Best cost-loss value |
+|---|---|---|---|---|
+| Climatology | 0.004 (0.003-0.005) | 3% | 14% | 0.15 |
+| Prototype heuristic | 0.004 (0.003-0.005) | 1% | 4% | 0.33 |
+| Logistic regression | 0.019 (0.015-0.024) | 7% | 22% | 0.51 |
+| **LightGBM** | **0.028 (0.023-0.033)** | **10%** | **30%** | **0.59** |
+| LightGBM with location | 0.029 (0.024-0.034) | 11% | 30% | 0.59 |
+| XGBoost | 0.028 (0.023-0.033) | 11% | 30% | 0.59 |
+
+- LightGBM beats every baseline in each test season separately (2024, 2025, 2026); the 95%
+  range of the PR-AUC gap stays above zero in every season.
+- Top 5% capture by season: 2024 29%, 2025 37%, 2026 30%.
+- Latitude/longitude add about 0.0005 PR-AUC. The product model leaves them out, because a
+  model that memorises places transfers less well.
+- XGBoost matches LightGBM (cross-check passed).
+
+### Region test (M5)
+| Tested on | Trained on the other division | Trained on the same division | Climatology |
+|---|---|---|---|
+| Kumaon | PR-AUC 0.026; top 5% 22% | 0.029; 24% | 0.005; 12% |
+| Garhwal | 0.025; 31% | 0.025; 32% | 0.004; 17% |
+
+A model trained on one division works almost as well on the other as that division's own model.
+
+### Calibration (test seasons together)
+| Predicted | Observed |
+|---|---|
+| 0.1-0.2% (mean 0.14%) | 0.16% |
+| 1-2% (mean 1.35%) | 1.60% |
+| 2-5% (mean 3.1%) | 4.3% |
+| 5-10% (mean 8.1%) | 8.3% |
+| above 10% (mean 10.7%) | 10.3% |
+
+Probabilities run low, by up to about a third in the 2-5% band. The calibration season (2023)
+was quiet and 2024 was severe. The highest probability given is 10.7%, because 2023 had no
+riskier days to learn from. [mine: calibrating on several seasons may reduce this; not yet tested]
+
+### Most important features (LightGBM, by gain)
+Fires within about 2 km in the previous 7 days; lowest relative humidity; day of year;
+elevation; tree cover; rain in the previous 90 days; rain in the previous 7 days; days since rain.
+
+### Quality bars (section 3)
+1. Beats all three baselines on held-out seasons and held-out region: **met**.
+2. Calibrated probabilities: **partly met**; low in busy years (above).
+3. Same inputs give the same map: **met** for training (fixed seed, tested); to be checked
+   again in the daily website job.
+4. Late or broken data feed shown on the map: **not yet**, website work.
+5. Known limits printed on the product: **not yet**, website work.
+
+### What this means
+The forecast ranks risk far better than history or the prototype heuristic, but it is a
+modest forecast: most fires still fall outside the top 5% of cells. It is suited to
+ordering patrols, not to promising where fire will or will not happen. [mine]
