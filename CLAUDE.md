@@ -35,9 +35,9 @@ task lists, branches — without Ayush's explicit approval.**
 ## 3. Git rules
 
 - Repository: https://github.com/vedashreebhanage/Agnimarg (moved from SlothDevelopers/agniMarg
-  on 2026-11-20). Work on its only branch, **`main`**. Never push to the old SlothDevelopers repo.
+  on 2026-11-20). Pushing to https://github.com/SlothDevelopers/agniMarg is allowed (team-approved 2026-12-10). Work on branches: backend/ml-tuning and frontend/ui-revamp; main stays stable.
 - Before any commit, show the staged diff and the commit message and wait for approval.
-- Author and committer must be **only** vedashree bhanage `<vedbhanage@gmail.com>`.
+- Author and committer must be a team member's own name and email.
   - **No** `Co-Authored-By: Claude` trailer, **no** Claude session link, **no** "Generated with
     Claude Code" line — in commits or in pull request descriptions.
   - Check with `git config user.name` / `git config user.email` before the first commit.
