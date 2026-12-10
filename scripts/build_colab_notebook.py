@@ -62,6 +62,8 @@ md("## 1. Get the code and install libraries"),
 code("""
 if not os.path.exists(REPO):
     run('git clone --depth 1 -b backend/ml-tuning https://github.com/SlothDevelopers/agniMarg.git ' + REPO, cwd='/content', env={'GIT_LFS_SKIP_SMUDGE': '1'})
+else:
+    run('git pull --ff-only')                  # a restarted session may hold an older copy of the code
 run('git log --oneline | head -3')
 # The teammate pinned exact versions; try those first and fall back to current ones if Colab's Python cannot install them.
 try:
@@ -89,14 +91,14 @@ run('du -sh data/raw/*')
 """),
 md("""
 ## 4. Weather (ERA5-Land from Copernicus)
-Uses your `CDSAPI_KEY` secret. Files are cached in Drive, so a later run only fetches what is missing. If some months fail, just run this cell again.
+Uses your `CDSAPI_KEY` secret. Copernicus only accepts a few queued requests per user, so this asks for whole years (about 11 requests) and waits when the queue is full. That can take hours: leave the tab open. Files are cached in Drive, so a later run only fetches what is missing. If it stops or some requests fail, just run this cell again.
 """),
 code("""
 from google.colab import userdata
 os.environ['CDSAPI_KEY'] = userdata.get('CDSAPI_KEY')      # raises if the secret is missing or notebook access is off
-run(f'python scripts/fetch_era5.py --dest {DRIVE}/era5_land --workers 3')
+run(f'python scripts/fetch_era5.py --dest {DRIVE}/era5_land_v2 --workers 2')
 os.makedirs(f'{REPO}/data/raw/era5_land', exist_ok=True)
-for f in glob.glob(f'{DRIVE}/era5_land/era5land_uttarakhand_*.nc'):
+for f in glob.glob(f'{DRIVE}/era5_land_v2/era5land_uttarakhand_*.nc'):
     dst = f'{REPO}/data/raw/era5_land/' + os.path.basename(f)
     if not os.path.exists(dst):
         shutil.copy(f, dst)

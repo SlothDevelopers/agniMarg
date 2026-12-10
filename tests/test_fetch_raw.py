@@ -62,12 +62,22 @@ def test_moving_osm_snapshot_only_warns(tmp_path, monkeypatch):
 
 
 # ---- ERA5
-def test_era5_months_cover_the_training_period_and_request_is_complete():
+import threading  # noqa: E402
+
+
+def test_era5_months_cover_the_training_period_and_requests_are_yearly():
     months = E.months_from_manifest()
     assert months[0] == "2016-01" and "2018-04" in months and "2024-12" in months and len(months) >= 120
-    req = E.request_for("2023-02")
-    assert req["year"] == "2023" and req["month"] == "02" and len(req["time"]) == 24 and len(req["day"]) == 31
+    groups = E.year_groups(months)
+    assert len(groups) <= 12 and all(len({m[:4] for m in g}) == 1 for g in groups)
+    req = E.request_for("2023", ["2023-02", "2023-03"])
+    assert req["year"] == "2023" and req["month"] == ["02", "03"] and len(req["time"]) == 24 and len(req["day"]) == 31
     assert len(req["variable"]) == 6 and req["area"] == [31.6, 77.4, 28.5, 81.2]
+
+
+def test_runs_never_bridge_a_gap():
+    assert E.runs_of_consecutive(["2020-01", "2020-02", "2020-04"]) == [["2020-01", "2020-02"], ["2020-04"]]
+    assert E.runs_of_consecutive(["2019-12", "2020-01"]) == [["2019-12", "2020-01"]]
 
 
 def test_era5_file_validity_check(tmp_path):
@@ -76,6 +86,67 @@ def test_era5_file_validity_check(tmp_path):
     bad.write_bytes(b"<html>" + b"0" * 200_000)
     tiny.write_bytes(b"CDF\x01")
     assert E.is_good(str(good)) and not E.is_good(str(bad)) and not E.is_good(str(tiny)) and not E.is_good(str(tmp_path / "none"))
+
+
+def test_error_classification():
+    assert E.classify(Exception("The job has been rejected. Maximum number queued requests for this user")) == "queue_full"
+    assert E.classify(Exception("Request is too large: cost limits exceeded")) == "too_large"
+    assert E.classify(Exception("licence not accepted")) == "other"
+
+
+class FakeClient:
+    """Pretends to be cdsapi: fails with the scripted errors first, then writes a valid file."""
+    def __init__(self, errors=(), max_months=99):
+        self.errors, self.calls, self.max_months = list(errors), [], max_months
+
+    def retrieve(self, name, req, target):
+        self.calls.append(list(req["month"]))
+        if self.errors:
+            raise Exception(self.errors.pop(0))
+        if len(req["month"]) > self.max_months:
+            raise Exception("Request is too large")
+        with open(target, "wb") as f:
+            f.write(b"CDF\x01" + b"0" * 200_000)
+
+
+def run(tmp_path, client, months):
+    lock, sleeps = threading.Lock(), []
+    n = E.fetch_run(client, months, str(tmp_path), lock, say=lambda m: None, sleep=sleeps.append)
+    return n, sleeps
+
+
+def test_queue_full_waits_and_retries_instead_of_failing(tmp_path):
+    c = FakeClient(errors=["Maximum number queued requests for this user"] * 2)
+    n, sleeps = run(tmp_path, c, ["2016-01", "2016-02"])
+    assert n == 2 and sleeps == [60, 120] and len(c.calls) == 3 and E.load_chunks(str(tmp_path)) == {"2016-01": 2}
+
+
+def test_too_large_year_is_split_until_it_fits(tmp_path):
+    months = [f"2017-{m:02d}" for m in range(1, 13)]
+    c = FakeClient(max_months=3)
+    n, _ = run(tmp_path, c, months)
+    assert n == 12 and sorted(E.load_chunks(str(tmp_path)).items()) == [("2017-01", 3), ("2017-04", 3), ("2017-07", 3), ("2017-10", 3)]
+    assert len(E.covered_months(E.load_chunks(str(tmp_path)))) == 12
+
+
+def test_unknown_errors_are_not_retried_forever(tmp_path):
+    c = FakeClient(errors=["required licences not accepted"])
+    with pytest.raises(Exception, match="licences"):
+        run(tmp_path, c, ["2016-01"])
+    assert len(c.calls) == 1
+
+
+def test_plan_skips_finished_chunks_and_resumes_the_rest(tmp_path):
+    months = [f"2018-{m:02d}" for m in range(1, 13)]
+    run(tmp_path, FakeClient(max_months=6), months)
+    assert E.plan(months, str(tmp_path)) == []
+    (tmp_path / "era5land_uttarakhand_2018-07.nc").unlink()                 # a damaged or missing file is fetched again
+    assert E.plan(months, str(tmp_path)) == [[f"2018-{m:02d}" for m in range(7, 13)]]
+
+
+def test_files_sort_in_time_order(tmp_path):
+    names = [os.path.basename(E.file_for(str(tmp_path), m)) for m in ("2019-01", "2016-01", "2026-01", "2018-07")]
+    assert sorted(names) == [os.path.basename(E.file_for(str(tmp_path), m)) for m in ("2016-01", "2018-07", "2019-01", "2026-01")]
 
 
 def test_era5_requires_a_key(monkeypatch, tmp_path):
